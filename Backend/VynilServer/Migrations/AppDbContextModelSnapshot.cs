@@ -120,6 +120,9 @@ namespace VynilServer.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int>("Rating")
+                        .HasColumnType("integer");
+
                     b.Property<int>("ReleaseYear")
                         .HasColumnType("integer");
 

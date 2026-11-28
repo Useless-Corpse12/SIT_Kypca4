@@ -196,6 +196,23 @@ public class AuthController(IMediator mediator) : ApiController
         return Ok(new { message = "bye" });
     }
     
+    //Инфа о себе (для ЛК)
+    [HttpGet("me")]
+    [Authorize]
+    public async Task<IActionResult> GetInfoAboutMe()
+    {
+        
+        var userIdString = User.FindFirstValue(JwtRegisteredClaimNames.Sub); 
+    
+        if (!Guid.TryParse(userIdString, out var userId))
+            return Unauthorized(new { message = "Некорректный токен" });
+        
+        var result = await mediator.Send(new GetInfoAboutMeQuerry(userId));
+        if (!result.IsSuccess)
+            return BadRequest(new { message = result.Error });
+        return Ok(new { email=result.Value.email, login=result.Value.login, sessions=result.Value.sessionsCount});
+    }
+    
     //Auth(admin-only)
     //Бан
     [HttpDelete("user-delete")]

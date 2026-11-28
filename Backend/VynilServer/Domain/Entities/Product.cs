@@ -11,7 +11,8 @@ public class Product : Entity
     public ProductType Type { get; set; }
     public string UrlPhoto { get; set; } = string.Empty;
     public ProductStatus Status { get; set; }
-    public int Stock {get;set;} 
+    public int Stock { get; set; } 
+    public int Rating { get; set; }
 
     public ICollection<OrderItem> OrderItems { get; set; } = [];
     public ICollection<Review> Reviews { get; set; } = [];

@@ -28,15 +28,15 @@ public class AdminCreateHandler(
             passwordHash: randomPass);
         
         await dbContext.Users.AddAsync(newUser,cnt);
-
+        
         var regLink = "http://registration-page";
-
+        
         await emailSender.SendDynamicEmailAsync(
             toEmail: request.Email,
             subject: "Приглашение в администрацию",
             labels: new[] { "Для приглашения пройдите процедуру регистрации" },
             values: new[] { regLink });
-
+        
         await dbContext.SaveChangesAsync(cnt);
         return Result<bool>.Success(true);
     }
