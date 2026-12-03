@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using VynilServer.Application.Store.GetAllProducts;
 using VynilServer.Domain.Entities;
 
 namespace VynilServer.Presentation.Controllers;
@@ -11,7 +12,11 @@ public class StoreController(IMediator mediator) : ApiController
     //Получить все товары(фильтры в запросе)
     [HttpGet("vynil")]
     [AllowAnonymous]
-    public async Task<IActionResult> GetAllProducts() { }
+    public async Task<IActionResult> GetAllProducts([FromQuery] GetAllProductsQuery query)
+    {
+        var result = await mediator.Send(query);
+        return Ok(result);
+    }
     //Получить все новости(фильтры в запросе)
     [HttpGet("news")]
     [AllowAnonymous]
