@@ -1,7 +1,7 @@
 ﻿using MediatR;
 using VynilServer.Domain.Entities;
 
-namespace VynilServer.Application.Store.GetAllProducts;
+namespace VynilServer.Application.Store;
 
 public record GetAllProductsQuery(
     decimal? MinCost,
@@ -26,12 +26,6 @@ public enum SortField
     Rating,
     BandName,
     ReleaseYear
-}
-
-public enum SortDirection
-{
-    Asc,
-    Desc
 }
 
 public enum Availability

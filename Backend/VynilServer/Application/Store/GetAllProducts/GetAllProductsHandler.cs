@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using VynilServer.Data;
 using VynilServer.Domain.Entities;
 
-namespace VynilServer.Application.Store.GetAllProducts;
+namespace VynilServer.Application.Store;
 
 public class GetAllProductsHandler(AppDbContext dbContext)
     : IRequestHandler<GetAllProductsQuery, List<Product>>
@@ -40,7 +40,9 @@ public class GetAllProductsHandler(AppDbContext dbContext)
         if (!string.IsNullOrWhiteSpace(request.TitleSearch))
         {
             var search = request.TitleSearch.ToLower();
-            query = query.Where(p => p.Title.ToLower().Contains(search));
+            query = query.Where(p => 
+                p.Title.ToLower().Contains(search) 
+                ||p.Description.ToLower().Contains(search));
         }
 
         // Наличие (маппинг на Status)
