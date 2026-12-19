@@ -28,15 +28,30 @@ public class StoreController(IMediator mediator) : ApiController
     //получить полную инфу о товаре
     [HttpGet("vynil/{id}")]
     [AllowAnonymous]
-    public async Task<IActionResult> GetOneProduct(){}
+    public async Task<IActionResult> GetOneProduct([FromRoute] GetOneProductQuery query)
+    {
+        var result = await mediator.Send(query);
+        if (!result.IsSuccess)
+            return NotFound(new { message = result.Error });
+        return Ok(result.Value);
+    }
     //получить полуню инфу о новосте
     [HttpGet("news/{id}")]
     [AllowAnonymous]
-    public async Task<IActionResult> GetOneNews(){}
+    public async Task<IActionResult> GetOneNews([FromRoute] GetOneNewsQuery query)
+    {
+        var result = await mediator.Send(query);
+        if (!result.IsSuccess)
+            return NotFound(new { message = result.Error });
+        return Ok(result.Value);
+    }
     //получить все отзывы на товар
     [HttpGet("vynil/{id}/reviews")]
     [AllowAnonymous]
-    public async Task<IActionResult> ProductReview() {}
+    public async Task<IActionResult> ProductReview()
+    {
+        
+    }
     
     //auth
     //Добавить в корзину(план такой: так как корзину на беке держать дорого - просто проверяем токен и наличие, пусть по одному добавляет, кому пластинки оптом нужны?
