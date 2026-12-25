@@ -11,9 +11,21 @@ public class GetProductReviewsHandler(
 {
     public async Task<List<Review>?> Handle(GetProductReviewsQuery request, CancellationToken cnt)
     {
-        var thatProd = await dbContext.Products.FirstOrDefaultAsync(p => p.Id == request.ProductId, cnt);
-        if (thatProd == null)
-            return null;
+        IQueryable<Review> query = dbContext.Reviews.Where(r => r.ProductId == request.ProductId);
+
+        if (request.SortDirection.HasValue)
+        {
+            query = request.SortDirection.Value switch
+            {
+                SortDirection.Asc => query.OrderBy(r => r.Rate),
+                SortDirection.Desc => query.OrderByDescending(r => r.Rate),
+                _ => query
+            };
+        }
         
+        return await query
+            .Skip((request.Page - 1) * request.PageSize)
+            .Take(request.PageSize)
+            .ToListAsync(cnt);
     }
 }

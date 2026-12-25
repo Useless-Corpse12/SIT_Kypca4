@@ -48,16 +48,23 @@ public class StoreController(IMediator mediator) : ApiController
     //получить все отзывы на товар
     [HttpGet("vynil/{id}/reviews")]
     [AllowAnonymous]
-    public async Task<IActionResult> ProductReview()
+    public async Task<IActionResult> ProductReview([FromRoute] GetProductReviewsQuery query)
     {
-        
+        var result = await mediator.Send(query);
+        return Ok(result);
     }
     
     //auth
     //Добавить в корзину(план такой: так как корзину на беке держать дорого - просто проверяем токен и наличие, пусть по одному добавляет, кому пластинки оптом нужны?
-    [HttpGet("add-to-cart/{id}")]
+    [HttpPost("add-to-cart/{id}")]
     [Authorize]
-    public async Task<IActionResult> AddToCartChecker(){}
+    public async Task<IActionResult> AddToCartChecker([FromRoute] Guid id,[FromQuery] int count)
+    {
+        var result = await mediator.Send(new AddToCartCheckerQuery(id, count));
+        if (!result.IsSuccess)
+            return NotFound(new { message = result.Error });
+        return Ok(result.Value);
+    }
     
     //Покупка
     [HttpPost("order")]
@@ -80,7 +87,7 @@ public class StoreController(IMediator mediator) : ApiController
     public async Task<IActionResult> PostReview() {}
     
     //удалить оценку
-    [HttpDelete("delete-revie/{id}")]
+    [HttpDelete("delete-review/{id}")]
     [Authorize]
     public async Task<IActionResult> DeleteReview() {}
     
