@@ -5,13 +5,17 @@ using VynilServer.Domain.Entities;
 
 namespace VynilServer.Application.Store;
 
-public class GetProductReviewsHandler(
+public class GetReviewsHandler(
     AppDbContext dbContext
-    ):IRequestHandler<GetProductReviewsQuery,List<Review>?>
+    ):IRequestHandler<GetReviewsQuery,List<Review>?>
 {
-    public async Task<List<Review>?> Handle(GetProductReviewsQuery request, CancellationToken cnt)
+    public async Task<List<Review>?> Handle(GetReviewsQuery request, CancellationToken cnt)
     {
-        IQueryable<Review> query = dbContext.Reviews.Where(r => r.ProductId == request.ProductId);
+        IQueryable<Review> query = request.FilterType switch
+        {
+            ReviewFilterType.prod => dbContext.Reviews.Where(r => r.ProductId == request.FilterId),
+            _ => dbContext.Reviews.Where(r => r.UserId == request.FilterId)
+        };
 
         if (request.SortDirection.HasValue)
         {

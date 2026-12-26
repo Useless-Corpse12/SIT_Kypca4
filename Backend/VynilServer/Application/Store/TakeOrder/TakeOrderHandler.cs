@@ -4,7 +4,7 @@ using VynilServer.Application.Common;
 using VynilServer.Data;
 using VynilServer.Domain.Entities;
 
-namespace VynilServer.Application.Store.CreateOrder;
+namespace VynilServer.Application.Store;
 
 public class TakeOrderHandler(AppDbContext dbContext) 
     : IRequestHandler<TakeOrderCommand, Result<Guid>>

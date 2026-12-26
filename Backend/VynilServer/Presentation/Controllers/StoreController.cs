@@ -1,6 +1,8 @@
+using System.Security.Claims;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.IdentityModel.JsonWebTokens;
 using VynilServer.Application.Store;
 using VynilServer.Domain.Entities;
 
@@ -48,8 +50,13 @@ public class StoreController(IMediator mediator) : ApiController
     //получить все отзывы на товар
     [HttpGet("vynil/{id}/reviews")]
     [AllowAnonymous]
-    public async Task<IActionResult> ProductReview([FromRoute] GetProductReviewsQuery query)
+    public async Task<IActionResult> ProductReview(
+        [FromRoute] Guid prodId, 
+        [FromQuery] SortDirection? sortDirection, 
+        [FromQuery] int page = 1, 
+        [FromQuery] int pageSize=10)
     {
+        var query = new GetReviewsQuery(ReviewFilterType.prod, prodId, sortDirection, page, pageSize);
         var result = await mediator.Send(query);
         return Ok(result);
     }
@@ -69,17 +76,43 @@ public class StoreController(IMediator mediator) : ApiController
     //Покупка
     [HttpPost("order")]
     [Authorize]
-    public async Task<IActionResult> TakeOrder(){}
+    public async Task<IActionResult> TakeOrder([FromBody] List<OrderItemRequest> items)
+    {
+        var userIdString = User.FindFirstValue(JwtRegisteredClaimNames.Sub);
+        if (Guid.TryParse(userIdString, out var userId))
+            return Unauthorized(new { message = "Lol u loh :)" });
+        var result = await mediator.Send(new TakeOrderCommand(userId, items));
+        if (!result.IsSuccess)
+            return NotFound(new { message = result.Error });
+        return Ok(new
+        {
+            message = "",
+            orderId = result.Value
+        });
+    }
     
     //Мои отзывы
     [HttpGet("my-reviews")]
     [Authorize]
-    public async Task<IActionResult> GetUserReviews() {}
+    public async Task<IActionResult> GetMyReviews(
+        [FromQuery] SortDirection? sortDirection,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize=10
+        )
+    {
+        var userIdString = User.FindFirstValue(JwtRegisteredClaimNames.Sub);
+        if (Guid.TryParse(userIdString, out var userId))
+            return Unauthorized(new { message = "Lol u loh :)" });
+        
+        var query =  new GetReviewsQuery(ReviewFilterType.user,userId, sortDirection, page, pageSize);
+        var result = await mediator.Send(query);
+        return Ok(result);
+    }
     
     //мои заказы
     [HttpGet("my-orders")]
     [Authorize]
-    public async Task<IActionResult> GetUserOrders() {}
+    public async Task<IActionResult> GetMyOrders() {}
     
     //Написать оценку(пока затея передавать возможно айдишник ревью, чтобы редачить и создавать можно было одним эндпоинтов
     [HttpPost("post-review")]
@@ -92,4 +125,16 @@ public class StoreController(IMediator mediator) : ApiController
     public async Task<IActionResult> DeleteReview() {}
     
     //Админ действия
+    [HttpGet("admin/users/{userId}/reviews")]
+    [Authorize(Roles = nameof(Role.Admin))]
+    public async Task<IActionResult> GetUserReviews(
+        [FromRoute] Guid userId,
+        [FromQuery] SortDirection? sortDirection,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize=10)
+    {
+        var query = new GetReviewsQuery(ReviewFilterType.user, userId, sortDirection, page, pageSize);
+        var result = await mediator.Send(query);
+        return Ok(result);
+    }
 }
