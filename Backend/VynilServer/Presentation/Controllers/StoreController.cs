@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.JsonWebTokens;
 using VynilServer.Application.Store;
+using VynilServer.Application.Store.PostReview;
 using VynilServer.Domain.Entities;
 
 namespace VynilServer.Presentation.Controllers;
@@ -56,7 +57,7 @@ public class StoreController(IMediator mediator) : ApiController
         [FromQuery] int page = 1, 
         [FromQuery] int pageSize=10)
     {
-        var query = new GetReviewsQuery(ReviewFilterType.prod, prodId, sortDirection, page, pageSize);
+        var query = new GetReviewsQuery(FilterType.prod, prodId, sortDirection, page, pageSize);
         var result = await mediator.Send(query);
         return Ok(result);
     }
@@ -79,7 +80,7 @@ public class StoreController(IMediator mediator) : ApiController
     public async Task<IActionResult> TakeOrder([FromBody] List<OrderItemRequest> items)
     {
         var userIdString = User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-        if (Guid.TryParse(userIdString, out var userId))
+        if (!Guid.TryParse(userIdString, out var userId))
             return Unauthorized(new { message = "Lol u loh :)" });
         var result = await mediator.Send(new TakeOrderCommand(userId, items));
         if (!result.IsSuccess)
@@ -101,10 +102,10 @@ public class StoreController(IMediator mediator) : ApiController
         )
     {
         var userIdString = User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-        if (Guid.TryParse(userIdString, out var userId))
+        if (!Guid.TryParse(userIdString, out var userId))
             return Unauthorized(new { message = "Lol u loh :)" });
         
-        var query =  new GetReviewsQuery(ReviewFilterType.user,userId, sortDirection, page, pageSize);
+        var query =  new GetReviewsQuery(FilterType.user,userId, sortDirection, page, pageSize);
         var result = await mediator.Send(query);
         return Ok(result);
     }
@@ -112,12 +113,35 @@ public class StoreController(IMediator mediator) : ApiController
     //мои заказы
     [HttpGet("my-orders")]
     [Authorize]
-    public async Task<IActionResult> GetMyOrders() {}
+    public async Task<IActionResult> GetMyOrders(
+        [FromQuery] SortDirection? sortDirection, 
+        [FromQuery] int page,
+        [FromQuery] int pageSize)
+    {
+        var userIdString = User.FindFirstValue(JwtRegisteredClaimNames.Sub);
+        if (!Guid.TryParse(userIdString, out var userId))
+            return Unauthorized(new { message = "Lol u loh :)" });
+        var query = new GetOrdersQuery(FilterType.user, userId, sortDirection, page, pageSize);
+        var result = await mediator.Send(query);
+        return Ok(result);
+    }
     
     //Написать оценку(пока затея передавать возможно айдишник ревью, чтобы редачить и создавать можно было одним эндпоинтов
     [HttpPost("post-review")]
     [Authorize]
-    public async Task<IActionResult> PostReview() {}
+    public async Task<IActionResult> PostReview([FromBody] Guid productId, [FromBody] string body,
+        [FromBody] byte rate)
+    {
+        var userIdString = User.FindFirstValue(JwtRegisteredClaimNames.Sub);
+        if (!Guid.TryParse(userIdString, out var userId))
+            return Unauthorized(new { message = "Lol u loh :)" });
+        var command = new PostReviewCommand(userId, productId, rate, body);
+        var result = await mediator.Send(command);
+        if (!result.IsSuccess)
+            return BadRequest(new { message = result.Error });
+        return Ok(new {message = result.Value ? "Отзыв создан" : "Отзыв обновлён",
+            isEdit = result.Value});
+    }
     
     //удалить оценку
     [HttpDelete("delete-review/{id}")]
@@ -133,7 +157,7 @@ public class StoreController(IMediator mediator) : ApiController
         [FromQuery] int page = 1,
         [FromQuery] int pageSize=10)
     {
-        var query = new GetReviewsQuery(ReviewFilterType.user, userId, sortDirection, page, pageSize);
+        var query = new GetReviewsQuery(FilterType.user, userId, sortDirection, page, pageSize);
         var result = await mediator.Send(query);
         return Ok(result);
     }

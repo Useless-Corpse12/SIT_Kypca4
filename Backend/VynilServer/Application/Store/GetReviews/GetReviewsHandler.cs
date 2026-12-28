@@ -13,7 +13,7 @@ public class GetReviewsHandler(
     {
         IQueryable<Review> query = request.FilterType switch
         {
-            ReviewFilterType.prod => dbContext.Reviews.Where(r => r.ProductId == request.FilterId),
+            FilterType.prod => dbContext.Reviews.Where(r => r.ProductId == request.FilterId),
             _ => dbContext.Reviews.Where(r => r.UserId == request.FilterId)
         };
 
